@@ -1,0 +1,6 @@
+/saasmap
+*.out
+*.json
+*.csv
+!examples/*.json
+.DS_Store
