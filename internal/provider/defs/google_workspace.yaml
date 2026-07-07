@@ -1,0 +1,19 @@
+name: google_workspace
+display_name: Google Workspace
+category: productivity
+description: >
+  Detects Google Workspace by inspecting the domain's MX records, which point at
+  Google's mail exchangers when a domain uses Workspace for email.
+mode: passive
+technique: dns
+dns:
+  record_type: MX
+  match:
+    - "aspmx\\.l\\.google\\.com$"
+    - "googlemail\\.com$"
+    - "\\.google\\.com$"
+evidence_fields: [record]
+notes: >
+  Passive DNS lookup only. MX records are public; no probing of Google endpoints.
+references:
+  - "https://support.google.com/a/answer/140034"

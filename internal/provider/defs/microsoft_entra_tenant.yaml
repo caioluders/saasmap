@@ -1,0 +1,28 @@
+name: microsoft_entra_tenant
+display_name: Microsoft Entra ID (tenant)
+category: identity
+description: >
+  Resolves the Entra ID (Azure AD) tenant ID for a domain via the public
+  OpenID Connect discovery document. A 200 response means the domain is a valid
+  tenant; the token endpoint embeds the tenant GUID.
+mode: passive
+technique: http_probe
+probe:
+  method: GET
+  url: "https://login.microsoftonline.com/{domain}/v2.0/.well-known/openid-configuration"
+  headers:
+    Accept: application/json
+success_signals:
+  match: all
+  status_codes: [200]
+  json:
+    - path: "$.token_endpoint"
+      exists: true
+      extract_as: token_endpoint
+    - path: "$.issuer"
+      extract_as: issuer
+evidence_fields: [issuer, token_endpoint]
+notes: >
+  Public OIDC discovery metadata. Invalid domains return HTTP 400; no auth performed.
+references:
+  - "https://learn.microsoft.com/entra/identity-platform/v2-protocols-oidc"

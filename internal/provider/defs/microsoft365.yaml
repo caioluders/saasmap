@@ -1,0 +1,32 @@
+name: microsoft365
+display_name: Microsoft 365 / Entra ID
+category: productivity
+description: >
+  Detects Microsoft 365 / Entra ID (Azure AD) by querying the public GetUserRealm
+  discovery endpoint. A NameSpaceType of Managed or Federated means the domain is
+  backed by a Microsoft tenant.
+mode: passive
+technique: http_probe
+probe:
+  method: GET
+  url: "https://login.microsoftonline.com/common/userrealm/{email}?api-version=1.0"
+  headers:
+    Accept: application/json
+success_signals:
+  match: any
+  body_regex:
+    - "\"account_type\"\\s*:\\s*\"(Managed|Federated)\""
+  json:
+    - path: "$.domain_name"
+      exists: true
+      extract_as: tenant
+    - path: "$.account_type"
+      extract_as: account_type
+    - path: "$.federation_metadata_url"
+      extract_as: federation
+evidence_fields: [tenant, account_type, federation, url]
+notes: >
+  Public, unauthenticated realm-discovery endpoint. It reveals only whether the
+  domain is federated/managed; it does not authenticate or reveal credentials.
+references:
+  - "https://learn.microsoft.com/entra/identity/authentication/"

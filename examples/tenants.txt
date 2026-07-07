@@ -1,0 +1,12 @@
+# Example tenant wordlist for `saasmap scan <domain> --active --wordlist examples/tenants.txt`
+# One candidate tenant label per line. Lines starting with # are ignored.
+# These are combined with the domain label and --org hint.
+corp
+hq
+it
+eng
+security
+support
+help
+sso
+login

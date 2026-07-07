@@ -1,0 +1,22 @@
+name: slack
+display_name: Slack
+category: communication
+description: >
+  Detects a Slack workspace by probing the public, unauthenticated workspace
+  landing page at {tenant}.slack.com. An existing workspace responds; a missing
+  one redirects to the Slack signin/"workspace not found" flow.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.slack.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+success_signals:
+  match: any
+  status_codes: [200, 302]
+  redirect_patterns:
+    - "\\.slack\\.com"
+evidence_fields: [tenant, host, location]
+notes: >
+  Active — unauthenticated probe of the public workspace URL. No sign-in attempted.
+references:
+  - "https://slack.com/help"

@@ -1,0 +1,31 @@
+name: github
+display_name: GitHub Organization
+category: development
+description: >
+  Detects a GitHub organization matching the domain/org label via GitHub's public
+  REST API. A 200 response with a login field confirms the org exists.
+mode: passive
+technique: http_probe
+probe:
+  method: GET
+  url: "https://api.github.com/orgs/{org}"
+  headers:
+    Accept: application/vnd.github+json
+success_signals:
+  match: all
+  status_codes: [200]
+  json:
+    - path: "$.login"
+      exists: true
+      extract_as: org
+    - path: "$.html_url"
+      extract_as: url
+    - path: "$.public_repos"
+      extract_as: public_repos
+evidence_fields: [org, url, public_repos]
+notes: >
+  Public GitHub API. Unauthenticated requests are rate-limited to 60/hour per IP.
+  Guessed from the org hint/domain label; may be a false positive if an unrelated
+  org owns that name.
+references:
+  - "https://docs.github.com/rest/orgs/orgs"

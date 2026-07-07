@@ -1,0 +1,24 @@
+name: zendesk
+display_name: Zendesk
+category: support
+description: >
+  Detects an active Zendesk help center at {tenant}.zendesk.com. An active center
+  redirects to a /hc (help center) URL; an unclaimed/closed subdomain redirects to
+  Zendesk's "help-center-closed" page. (DNS alone is unreliable: *.zendesk.com is a
+  wildcard.)
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.zendesk.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/"
+success_signals:
+  match: any
+  redirect_patterns:
+    - "/hc(/|\\?|$)"
+evidence_fields: [tenant, host, location]
+notes: >
+  Active — unauthenticated GET of the public help-center root; only inspects the
+  redirect target.
+references:
+  - "https://support.zendesk.com/"

@@ -1,0 +1,25 @@
+name: atlassian
+display_name: Atlassian Cloud (Jira/Confluence)
+category: development
+description: >
+  Detects an active Atlassian Cloud site by requesting {tenant}.atlassian.net's
+  public /_edge/tenant_info endpoint. Active sites return HTTP 200 with a cloudId;
+  non-existent/suspended tenants return 404. (DNS alone is unreliable here because
+  *.atlassian.net is a wildcard.)
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.atlassian.net"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/_edge/tenant_info"
+success_signals:
+  match: any
+  status_codes: [200]
+  json:
+    - path: "$.cloudId"
+      extract_as: cloud_id
+evidence_fields: [tenant, host, cloud_id]
+notes: >
+  Active — probes a public metadata endpoint only; no authentication attempted.
+references:
+  - "https://support.atlassian.com/"

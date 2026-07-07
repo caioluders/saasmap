@@ -1,0 +1,15 @@
+name: salesforce
+display_name: Salesforce
+category: crm
+description: >
+  Detects a Salesforce org by resolving its My Domain host {tenant}.my.salesforce.com.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.my.salesforce.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: dns
+evidence_fields: [tenant, host, resolved]
+notes: >
+  Active — resolves candidate My Domain hostnames only.
+references:
+  - "https://help.salesforce.com/"

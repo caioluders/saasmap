@@ -1,0 +1,16 @@
+name: zoom
+display_name: Zoom
+category: video
+description: >
+  Detects a Zoom vanity account by resolving {tenant}.zoom.us, the custom URL a
+  Zoom business account can claim.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.zoom.us"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: dns
+evidence_fields: [tenant, host, resolved]
+notes: >
+  Active — resolves candidate vanity hostnames only.
+references:
+  - "https://support.zoom.com/"
