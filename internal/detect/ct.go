@@ -36,6 +36,7 @@ type CTCache struct {
 	once   sync.Once
 	hosts  []string
 	err    error
+	loaded bool
 }
 
 // NewCTCache creates a cache bound to an HTTP client.
@@ -47,8 +48,18 @@ func NewCTCache(client *httpx.Client) *CTCache {
 func (c *CTCache) Hosts(ctx context.Context, domain string) ([]string, error) {
 	c.once.Do(func() {
 		c.hosts, c.err = c.fetch(ctx, domain)
+		c.loaded = true
 	})
 	return c.hosts, c.err
+}
+
+// Cached returns hosts only if a CT fetch already happened (never triggers one).
+// Used to populate scan output without paying for crt.sh when no ct provider ran.
+func (c *CTCache) Cached() []string {
+	if c.loaded && c.err == nil {
+		return c.hosts
+	}
+	return nil
 }
 
 type ctEntry struct {

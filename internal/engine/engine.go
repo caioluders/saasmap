@@ -123,9 +123,9 @@ func (e *Engine) Scan(ctx context.Context, opts Options) model.ScanResult {
 	wg.Wait()
 
 	result.Findings = findings
-	if hosts, err := deps.CT.Hosts(ctx, opts.Domain); err == nil {
-		result.CTHosts = hosts
-	}
+	// Only surface CT hosts if a ct-technique provider actually fetched them;
+	// never trigger a crt.sh request just to fill the output.
+	result.CTHosts = deps.CT.Cached()
 	sort.SliceStable(result.Findings, func(i, j int) bool {
 		return result.Findings[i].Provider < result.Findings[j].Provider
 	})
