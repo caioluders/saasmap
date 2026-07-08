@@ -102,30 +102,62 @@ Useful in pipelines, e.g. `saasmap scan acme.com --active && notify …`.
    - GitHub org via the public `api.github.com/orgs/{org}` API.
 4. **Subdomain / tenant probing** (`subdomain`) — generates tenant candidates
    (domain label + org name + optional wordlist) and confirms them by DNS
-   resolution or an HTTP probe. Active. **Note:** several SaaS domains
-   (`*.slack.com`, `*.zendesk.com`, `*.atlassian.net`, `*.okta.com`) are
-   **wildcard DNS**, so those providers confirm over HTTP against a
-   tenant-specific signal instead of trusting a bare DNS answer — avoiding
-   wildcard false positives.
+   resolution or an HTTP probe. Active.
+
+**Avoiding false positives.** Two classes of false positive are handled
+explicitly:
+
+- **Wildcard DNS.** Several SaaS domains (`*.slack.com`, `*.zendesk.com`,
+  `*.atlassian.net`, `*.okta.com`) resolve *any* name, so a bare DNS answer
+  proves nothing. Those providers confirm over HTTP against a tenant-specific
+  signal instead. Domains that are *not* wildcard (`*.zoom.us`,
+  `*.my.salesforce.com`, `*.service-now.com`) use DNS resolution directly.
+- **Deactivated / deleted tenants.** A tenant that once existed but is now gone
+  must not count. saasmap keys on the *live* signal: an active Atlassian site
+  redirects to login (302) or serves the app (200) while a deactivated one
+  returns 503; an active Slack workspace 302-redirects to its
+  `*.enterprise.slack.com` URL while a deleted one returns 200 ("Workspace
+  Deleted") and a never-existed one returns 404; an active Zendesk redirects to
+  `/hc` while a closed one goes to `help-center-closed`.
+
+A remaining, inherent limitation: a *live* tenant whose name collides with the
+target's label may belong to a different organization. Treat guessed
+tenant hits (name from the domain label / `--org`) as leads, not proof.
 
 ## Shipped providers
 
-`saasmap providers` lists them. The examples cover all four techniques and
-these categories: productivity, identity, development, support, communication,
-video, CRM.
+`saasmap providers` lists them. The 21 examples cover all four techniques and
+these categories: productivity, identity, development, support, ITSM,
+communication, video, CRM, status.
 
-```
-google_workspace        productivity    dns          [passive]
-microsoft365            productivity    http_probe    [passive]
-microsoft_entra_tenant  identity        http_probe    [passive]
-github                  development     http_probe    [passive]
-okta                    identity        ct            [passive]
-atlassian               development     subdomain     [active]
-zendesk                 support         subdomain     [active]
-slack                   communication   subdomain     [active]
-zoom                    video           subdomain     [active]
-salesforce              crm             subdomain     [active]
-```
+| Provider | Category | Technique | Mode |
+|----------|----------|-----------|------|
+| google_workspace | productivity | dns | passive |
+| microsoft365 | productivity | http_probe | passive |
+| microsoft_entra_tenant | identity | http_probe | passive |
+| okta | identity | ct | passive |
+| okta_tenant | identity | subdomain | active |
+| auth0 | identity | subdomain | active |
+| github | development | http_probe | passive |
+| gitlab | development | http_probe | passive |
+| bitbucket | development | http_probe | passive |
+| atlassian | development | subdomain | active |
+| zendesk | support | subdomain | active |
+| freshdesk | support | subdomain | active |
+| happyfox | support | subdomain | active |
+| kayako | support | subdomain | active |
+| intercom | support | http_probe | active |
+| servicenow | itsm | subdomain | active |
+| freshservice | itsm | subdomain | active |
+| slack | communication | subdomain | active |
+| zoom | video | subdomain | active |
+| salesforce | crm | subdomain | active |
+| statuspage | status | subdomain | active |
+
+**Ticketing / help desk / ITSM.** Jira & Jira Service Management (Cloud) are
+covered by the `atlassian` provider (same `*.atlassian.net` host); the rest of
+the ticketing stack is `zendesk`, `freshdesk`, `freshservice`, `servicenow`,
+`happyfox`, `kayako`, and `intercom`.
 
 ## Adding a new provider
 

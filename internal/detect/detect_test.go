@@ -112,6 +112,46 @@ func TestSubdomainHTTPDetector(t *testing.T) {
 	}
 }
 
+// Deactivated/deleted tenants must not be reported as detected.
+func TestSubdomainHTTPRejectsDeadTenants(t *testing.T) {
+	// Slack: live workspace 302-redirects to slack.com; deleted returns 200.
+	slack := &model.Provider{
+		Name: "slack", Category: "communication", Technique: model.TechniqueSubdomain,
+		SubdomainTemplate: "{tenant}.slack.com", Resolve: "http",
+		TenantSources: []string{"domain_label"},
+		SuccessSignals: model.SuccessSignals{
+			Match: "all", StatusCodes: []int{301, 302},
+			RedirectPatterns: []string{`\.slack\.com`},
+		},
+	}
+	live := clientWith(func(r *http.Request) (*http.Response, error) {
+		return testutil.Resp(302, map[string]string{"Location": "https://acme.enterprise.slack.com/r-t1"}, ""), nil
+	})
+	deleted := clientWith(func(r *http.Request) (*http.Response, error) {
+		return testutil.Resp(200, nil, "<title>Workspace Deleted | Slack</title>"), nil
+	})
+	if f := (subdomainDetector{}).Detect(context.Background(), slack, Target{Domain: "acme.com"}, Deps{HTTP: live}); f.Status != model.StatusDetected {
+		t.Errorf("live slack should detect, got %s", f.Status)
+	}
+	if f := (subdomainDetector{}).Detect(context.Background(), slack, Target{Domain: "acme.com"}, Deps{HTTP: deleted}); f.Status != model.StatusNotDetected {
+		t.Errorf("deleted slack (200) should NOT detect, got %s", f.Status)
+	}
+
+	// Atlassian: live root is 200/302; deactivated is 503.
+	atl := &model.Provider{
+		Name: "atlassian", Category: "development", Technique: model.TechniqueSubdomain,
+		SubdomainTemplate: "{tenant}.atlassian.net", Resolve: "http", ProbePath: "/",
+		TenantSources:  []string{"domain_label"},
+		SuccessSignals: model.SuccessSignals{Match: "any", StatusCodes: []int{200, 302}},
+	}
+	deact := clientWith(func(r *http.Request) (*http.Response, error) {
+		return testutil.Resp(503, nil, "Jira has been deactivated"), nil
+	})
+	if f := (subdomainDetector{}).Detect(context.Background(), atl, Target{Domain: "acme.com"}, Deps{HTTP: deact}); f.Status != model.StatusNotDetected {
+		t.Errorf("deactivated atlassian (503) should NOT detect, got %s", f.Status)
+	}
+}
+
 func TestCTDetector(t *testing.T) {
 	p := &model.Provider{
 		Name: "okta", Category: "identity", Technique: model.TechniqueCT,
