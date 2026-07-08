@@ -2,21 +2,23 @@ name: slack
 display_name: Slack
 category: communication
 description: >
-  Detects a Slack workspace by probing the public, unauthenticated workspace
-  landing page at {tenant}.slack.com. An existing workspace responds; a missing
-  one redirects to the Slack signin/"workspace not found" flow.
+  Detects an ACTIVE Slack workspace by probing {tenant}.slack.com. A live
+  workspace redirects (302) to its {tenant}.enterprise.slack.com URL; a DELETED
+  workspace returns 200 ("Workspace Deleted") and a never-existed name returns 404
+  ("There's been a glitch"). We therefore require the 302-to-slack.com redirect.
 mode: active
 technique: subdomain
 subdomain_template: "{tenant}.slack.com"
 tenant_sources: [domain_label, org_name, wordlist]
 resolve: http
 success_signals:
-  match: any
-  status_codes: [200, 302]
+  match: all
+  status_codes: [301, 302]
   redirect_patterns:
     - "\\.slack\\.com"
 evidence_fields: [tenant, host, location]
 notes: >
   Active — unauthenticated probe of the public workspace URL. No sign-in attempted.
+  Only a live workspace's 302 redirect counts; deleted/non-existent are ignored.
 references:
   - "https://slack.com/help"

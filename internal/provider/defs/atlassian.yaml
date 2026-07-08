@@ -2,24 +2,24 @@ name: atlassian
 display_name: Atlassian Cloud (Jira/Confluence)
 category: development
 description: >
-  Detects an active Atlassian Cloud site by requesting {tenant}.atlassian.net's
-  public /_edge/tenant_info endpoint. Active sites return HTTP 200 with a cloudId;
-  non-existent/suspended tenants return 404. (DNS alone is unreliable here because
-  *.atlassian.net is a wildcard.)
+  Detects an ACTIVE Atlassian Cloud site by requesting {tenant}.atlassian.net's
+  root. Active Jira/Confluence redirects to the login page (302) or serves the app
+  (200); a DEACTIVATED site returns 503 ("Jira has been deactivated") and a
+  never-provisioned name returns 404. (Both DNS and the /_edge/tenant_info endpoint
+  are unreliable here: *.atlassian.net is wildcard DNS, and tenant_info still
+  returns 200+cloudId for deactivated tenants — so we probe the root instead.)
 mode: active
 technique: subdomain
 subdomain_template: "{tenant}.atlassian.net"
 tenant_sources: [domain_label, org_name, wordlist]
 resolve: http
-probe_path: "/_edge/tenant_info"
+probe_path: "/"
 success_signals:
   match: any
-  status_codes: [200]
-  json:
-    - path: "$.cloudId"
-      extract_as: cloud_id
-evidence_fields: [tenant, host, cloud_id]
+  status_codes: [200, 302]
+evidence_fields: [tenant, host, location]
 notes: >
-  Active — probes a public metadata endpoint only; no authentication attempted.
+  Active — unauthenticated GET of the site root; distinguishes live sites from
+  deactivated (503) and non-existent (404) ones. No authentication attempted.
 references:
   - "https://support.atlassian.com/"
