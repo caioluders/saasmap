@@ -72,7 +72,8 @@ type DNSCheck struct {
 type SuccessSignals struct {
 	StatusCodes      []int       `yaml:"status_codes"`
 	RedirectPatterns []string    `yaml:"redirect_patterns"` // regex over Location header
-	BodyRegex        []string    `yaml:"body_regex"`
+	BodyRegex        []string    `yaml:"body_regex"`        // body MUST match one of these
+	BodyAbsent       []string    `yaml:"body_absent"`       // body must match NONE of these
 	JSON             []JSONCheck `yaml:"json"`
 	Match            string      `yaml:"match"` // "any" (default) | "all"
 }
@@ -80,7 +81,7 @@ type SuccessSignals struct {
 // Empty reports whether no signals are configured (any 2xx/3xx counts as hit).
 func (s SuccessSignals) Empty() bool {
 	return len(s.StatusCodes) == 0 && len(s.RedirectPatterns) == 0 &&
-		len(s.BodyRegex) == 0 && len(s.JSON) == 0
+		len(s.BodyRegex) == 0 && len(s.BodyAbsent) == 0 && len(s.JSON) == 0
 }
 
 // JSONCheck is a single assertion over the JSON response body.

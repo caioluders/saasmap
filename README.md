@@ -231,7 +231,8 @@ success_signals:
   match: any | all         # default any (OR); all = every group must pass
   status_codes: [200, 302]
   redirect_patterns: ["acme-saas\\.com/app"]   # regex over Location
-  body_regex: ["\"active\"\\s*:\\s*true"]
+  body_regex: ["\"active\"\\s*:\\s*true"]   # body MUST match one of these
+  body_absent: ["Workspace Deleted"]         # body must match NONE (negative signal)
   json:                                          # dotted paths ($.a.b[0].c)
     - path: "$.tenantId"
       exists: true

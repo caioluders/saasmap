@@ -46,10 +46,18 @@ func evalSignals(resp *httpx.Response, s model.SuccessSignals) (bool, map[string
 		checks = append(checks, res{true, passed})
 	}
 
-	// body regex
+	// body regex (must match at least one)
 	if len(s.BodyRegex) > 0 {
 		body := string(resp.Body)
 		passed := matchAnyRegex(s.BodyRegex, body)
+		checks = append(checks, res{true, passed})
+	}
+
+	// body absent (must match none — a negative signal, e.g. exclude a
+	// "Workspace Deleted" page while still accepting a live 200)
+	if len(s.BodyAbsent) > 0 {
+		body := string(resp.Body)
+		passed := !matchAnyRegex(s.BodyAbsent, body)
 		checks = append(checks, res{true, passed})
 	}
 

@@ -168,6 +168,7 @@ func Validate(p *model.Provider) error {
 	}
 	patterns = append(patterns, p.SuccessSignals.RedirectPatterns...)
 	patterns = append(patterns, p.SuccessSignals.BodyRegex...)
+	patterns = append(patterns, p.SuccessSignals.BodyAbsent...)
 	for _, pat := range patterns {
 		if _, err := regexp.Compile(pat); err != nil {
 			return fmt.Errorf("invalid regex %q: %w", pat, err)

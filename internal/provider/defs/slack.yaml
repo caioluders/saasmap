@@ -2,10 +2,11 @@ name: slack
 display_name: Slack
 category: communication
 description: >
-  Detects an ACTIVE Slack workspace by probing {tenant}.slack.com. A live
-  workspace redirects (302) to its {tenant}.enterprise.slack.com URL; a DELETED
-  workspace returns 200 ("Workspace Deleted") and a never-existed name returns 404
-  ("There's been a glitch"). We therefore require the 302-to-slack.com redirect.
+  Detects an ACTIVE Slack workspace by probing {tenant}.slack.com. Enterprise Grid
+  workspaces redirect (302) to their *.enterprise.slack.com URL; regular workspaces
+  return 200 with a sign-in page. A DELETED workspace also returns 200 but with a
+  "Workspace Deleted" page, and a never-existed name returns 404. So we accept
+  200/301/302 while requiring the body NOT be the deleted page.
 mode: active
 technique: subdomain
 subdomain_template: "{tenant}.slack.com"
@@ -13,12 +14,16 @@ tenant_sources: [domain_label, org_name, wordlist]
 resolve: http
 success_signals:
   match: all
-  status_codes: [301, 302]
-  redirect_patterns:
-    - "\\.slack\\.com"
+  status_codes: [200, 301, 302]
+  body_absent:
+    - "Workspace Deleted"
+    - "been deleted"
+    - "no longer active"
+    - "There's been a glitch"
 evidence_fields: [tenant, host, location]
 notes: >
   Active — unauthenticated probe of the public workspace URL. No sign-in attempted.
-  Only a live workspace's 302 redirect counts; deleted/non-existent are ignored.
+  Both Enterprise Grid (302) and regular (200) live workspaces are detected;
+  deleted (200 "Workspace Deleted") and non-existent (404) are excluded.
 references:
   - "https://slack.com/help"

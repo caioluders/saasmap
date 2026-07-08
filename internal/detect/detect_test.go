@@ -114,24 +114,31 @@ func TestSubdomainHTTPDetector(t *testing.T) {
 
 // Deactivated/deleted tenants must not be reported as detected.
 func TestSubdomainHTTPRejectsDeadTenants(t *testing.T) {
-	// Slack: live workspace 302-redirects to slack.com; deleted returns 200.
+	// Slack: Enterprise Grid 302-redirects; regular workspace returns a live 200;
+	// a deleted workspace returns 200 with a "Workspace Deleted" body.
 	slack := &model.Provider{
 		Name: "slack", Category: "communication", Technique: model.TechniqueSubdomain,
 		SubdomainTemplate: "{tenant}.slack.com", Resolve: "http",
 		TenantSources: []string{"domain_label"},
 		SuccessSignals: model.SuccessSignals{
-			Match: "all", StatusCodes: []int{301, 302},
-			RedirectPatterns: []string{`\.slack\.com`},
+			Match: "all", StatusCodes: []int{200, 301, 302},
+			BodyAbsent: []string{"Workspace Deleted", "been deleted"},
 		},
 	}
-	live := clientWith(func(r *http.Request) (*http.Response, error) {
+	enterprise := clientWith(func(r *http.Request) (*http.Response, error) {
 		return testutil.Resp(302, map[string]string{"Location": "https://acme.enterprise.slack.com/r-t1"}, ""), nil
 	})
-	deleted := clientWith(func(r *http.Request) (*http.Response, error) {
-		return testutil.Resp(200, nil, "<title>Workspace Deleted | Slack</title>"), nil
+	regular := clientWith(func(r *http.Request) (*http.Response, error) {
+		return testutil.Resp(200, nil, "<title>Slack</title><body>sign in</body>"), nil
 	})
-	if f := (subdomainDetector{}).Detect(context.Background(), slack, Target{Domain: "acme.com"}, Deps{HTTP: live}); f.Status != model.StatusDetected {
-		t.Errorf("live slack should detect, got %s", f.Status)
+	deleted := clientWith(func(r *http.Request) (*http.Response, error) {
+		return testutil.Resp(200, nil, "<title>Workspace Deleted | Slack</title>this has been deleted"), nil
+	})
+	if f := (subdomainDetector{}).Detect(context.Background(), slack, Target{Domain: "acme.com"}, Deps{HTTP: enterprise}); f.Status != model.StatusDetected {
+		t.Errorf("enterprise slack (302) should detect, got %s", f.Status)
+	}
+	if f := (subdomainDetector{}).Detect(context.Background(), slack, Target{Domain: "acme.com"}, Deps{HTTP: regular}); f.Status != model.StatusDetected {
+		t.Errorf("regular live slack (200) should detect, got %s", f.Status)
 	}
 	if f := (subdomainDetector{}).Detect(context.Background(), slack, Target{Domain: "acme.com"}, Deps{HTTP: deleted}); f.Status != model.StatusNotDetected {
 		t.Errorf("deleted slack (200) should NOT detect, got %s", f.Status)
