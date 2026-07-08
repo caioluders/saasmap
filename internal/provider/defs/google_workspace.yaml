@@ -12,6 +12,7 @@ dns:
     - "aspmx\\.l\\.google\\.com$"
     - "googlemail\\.com$"
     - "\\.google\\.com$"
+link: "https://www.google.com/a/{domain}"
 evidence_fields: [record]
 notes: >
   Passive DNS lookup only. MX records are public; no probing of Google endpoints.

@@ -3,18 +3,18 @@ display_name: Okta
 category: identity
 description: >
   Detects Okta usage from Certificate Transparency logs: organizations commonly
-  expose an Okta SSO vanity subdomain (e.g. okta.acme.com, sso.acme.com CNAMEd to
-  Okta, or *.oktapreview.com) which shows up in their CT-logged hostnames.
+  expose an Okta-named vanity subdomain (e.g. okta.acme.com or okta-admin.acme.com)
+  which shows up in their CT-logged hostnames. For an active check that resolves
+  {tenant}.okta.com directly, use the `okta_tenant` provider.
 mode: passive
 technique: ct
 ct_match:
   - "(^|\\.)okta[.-]"
-  - "oktapreview\\.com$"
-  - "\\.okta\\.com$"
-  - "(^|\\.)sso\\."
+  - "(^|\\.)oktapreview[.-]"
 evidence_fields: [ct_host, matched]
 notes: >
-  Passive — reads Certificate Transparency logs (crt.sh) only. The `sso.` match is
-  a weak heuristic and may indicate a different IdP.
+  Passive — reads Certificate Transparency logs (crt.sh) only. Patterns match the
+  target's own Okta-named subdomains; a generic `sso.` heuristic was intentionally
+  removed to avoid false positives against other identity providers.
 references:
   - "https://developer.okta.com/docs/"

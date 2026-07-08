@@ -24,6 +24,7 @@ success_signals:
       extract_as: account_type
     - path: "$.federation_metadata_url"
       extract_as: federation
+link: "https://login.microsoftonline.com/{domain}"
 evidence_fields: [tenant, account_type, federation, url]
 notes: >
   Public, unauthenticated realm-discovery endpoint. It reveals only whether the

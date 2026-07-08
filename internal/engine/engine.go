@@ -31,6 +31,10 @@ type Options struct {
 	Resolvers   []string
 	HostDelay   time.Duration // per-host min interval
 
+	// Progress, if set, is called once per provider as it finishes (in
+	// completion order), with the running count, total, and the finding.
+	Progress func(done, total int, f model.Finding)
+
 	// Test seams (nil in normal use).
 	Transport http.RoundTripper
 	Resolver  dnsx.Resolver
@@ -92,7 +96,21 @@ func (e *Engine) Scan(ctx context.Context, opts Options) model.ScanResult {
 		Providers: len(selected),
 	}
 
-	findings := make([]model.Finding, len(selected))
+	total := len(selected)
+	findings := make([]model.Finding, total)
+	var pmu sync.Mutex
+	completed := 0
+	report := func(f model.Finding) {
+		if opts.Progress == nil {
+			return
+		}
+		pmu.Lock()
+		completed++
+		c := completed
+		pmu.Unlock()
+		opts.Progress(c, total, f)
+	}
+
 	var wg sync.WaitGroup
 	for i, p := range selected {
 		i, p := i, p
@@ -103,6 +121,7 @@ func (e *Engine) Scan(ctx context.Context, opts Options) model.ScanResult {
 				Status: model.StatusSkipped,
 				Error:  "requires --active",
 			}
+			report(findings[i])
 			continue
 		}
 		det, ok := e.detectors[p.Technique]
@@ -112,12 +131,14 @@ func (e *Engine) Scan(ctx context.Context, opts Options) model.ScanResult {
 				Status: model.StatusError,
 				Error:  "no detector for technique " + string(p.Technique),
 			}
+			report(findings[i])
 			continue
 		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			findings[i] = safeDetect(ctx, det, p, target, deps)
+			report(findings[i])
 		}()
 	}
 	wg.Wait()

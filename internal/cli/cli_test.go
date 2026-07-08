@@ -32,6 +32,26 @@ func TestSplitCSV(t *testing.T) {
 	}
 }
 
+func TestSplitOperands(t *testing.T) {
+	cases := []struct {
+		name    string
+		args    []string
+		wantDom string
+	}{
+		{"domain first", []string{"acme.com", "--active"}, "acme.com"},
+		{"domain last", []string{"--active", "acme.com"}, "acme.com"},
+		{"domain between value flag and bool", []string{"--org", "acme", "acme.com", "--active"}, "acme.com"},
+		{"flag=value form", []string{"--org=acme", "acme.com"}, "acme.com"},
+		{"double dash", []string{"--active", "--", "acme.com"}, "acme.com"},
+	}
+	for _, c := range cases {
+		_, operands := splitOperands(c.args, scanValueFlags)
+		if len(operands) != 1 || operands[0] != c.wantDom {
+			t.Errorf("%s: operands=%v want [%s]", c.name, operands, c.wantDom)
+		}
+	}
+}
+
 func TestResolverList(t *testing.T) {
 	got := resolverList("1.1.1.1,8.8.8.8:5353")
 	want := []string{"1.1.1.1:53", "8.8.8.8:5353"}

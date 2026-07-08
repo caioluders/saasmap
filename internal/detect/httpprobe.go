@@ -36,6 +36,16 @@ func (httpProbeDetector) Detect(ctx context.Context, p *model.Provider, t Target
 	f.Evidence["url"] = url
 	if ok {
 		f.Status = model.StatusDetected
+		// Prefer link_template, then a URL/issuer extracted from the response,
+		// then the probed URL.
+		fallback := url
+		for _, k := range []string{"url", "issuer", "web_url"} {
+			if v, present := evidence[k]; present && v != "" {
+				fallback = v
+				break
+			}
+		}
+		f.Link = link(p, vars, fallback)
 	}
 	return f
 }

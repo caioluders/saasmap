@@ -84,3 +84,13 @@ func newFinding(p *model.Provider, status model.Status) model.Finding {
 		Evidence: map[string]string{},
 	}
 }
+
+// link builds the canonical copyable URL for a detection. If the provider
+// defines link_template it is expanded with the given vars; otherwise fallback
+// is used (typically https://<discovered-host> or the probed URL).
+func link(p *model.Provider, vars map[string]string, fallback string) string {
+	if p.LinkTemplate != "" {
+		return expand(p.LinkTemplate, vars)
+	}
+	return fallback
+}

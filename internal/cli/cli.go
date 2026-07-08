@@ -97,26 +97,19 @@ func runScan(args []string) int {
 		verbose      = fs.Bool("verbose", false, "")
 		verboseV     = fs.Bool("v", false, "")
 	)
-	// The domain is the sole positional and conventionally comes first
-	// (`scan acme.com --active`). Go's flag package stops at the first
-	// operand, so peel a leading non-flag token off before parsing.
-	var leadDomain string
-	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
-		leadDomain = args[0]
-		args = args[1:]
-	}
-	if err := fs.Parse(args); err != nil {
+	// The domain is the sole positional and may appear before, after, or between
+	// flags. Go's flag package stops at the first operand, so separate operands
+	// from flags ourselves (knowing which flags take a value) before parsing.
+	flags, operands := splitOperands(args, scanValueFlags)
+	if err := fs.Parse(flags); err != nil {
 		return ExitUsage
 	}
-	rest := fs.Args()
-	if leadDomain != "" {
-		rest = append([]string{leadDomain}, rest...)
-	}
-	if len(rest) != 1 {
+	operands = append(operands, fs.Args()...)
+	if len(operands) != 1 {
 		fmt.Fprintln(os.Stderr, "scan requires exactly one <domain>")
 		return ExitUsage
 	}
-	domain := normalizeDomain(rest[0])
+	domain := normalizeDomain(operands[0])
 	if domain == "" {
 		fmt.Fprintln(os.Stderr, "invalid domain")
 		return ExitUsage
@@ -163,7 +156,13 @@ func runScan(args []string) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	sp := newSpinner(fmt.Sprintf("%s [%s]", domain, mode))
+	opts.Progress = func(done, total int, f model.Finding) {
+		sp.Update(done, total, f.Status == model.StatusDetected)
+	}
+	sp.Start()
 	result := eng.Scan(ctx, opts)
+	sp.Stop()
 
 	output.Table(os.Stdout, result)
 	if *verbose || *verboseV {
@@ -202,15 +201,10 @@ func runProviders(args []string) int {
 		fmt.Fprintf(os.Stderr, "loading providers: %v\n", err)
 		return ExitFatal
 	}
-	sort.Slice(providers, func(i, j int) bool {
-		if providers[i].Category != providers[j].Category {
-			return providers[i].Category < providers[j].Category
-		}
-		return providers[i].Name < providers[j].Name
-	})
+	sort.Slice(providers, func(i, j int) bool { return providers[i].Name < providers[j].Name })
 	fmt.Printf("%d providers loaded:\n\n", len(providers))
 	for _, p := range providers {
-		fmt.Printf("  %-20s %-16s %-11s %s\n", p.Name, p.Category, p.Technique, mode(p.Mode))
+		fmt.Printf("  %-22s %-11s %s\n", p.Name, p.Technique, mode(p.Mode))
 	}
 	return ExitDetected
 }
@@ -246,6 +240,39 @@ func normalizeDomain(s string) string {
 		return ""
 	}
 	return s
+}
+
+// scanValueFlags lists the scan flags that consume the following token as a value.
+var scanValueFlags = map[string]bool{
+	"providers": true, "org": true, "wordlist": true, "concurrency": true,
+	"timeout": true, "retries": true, "host-delay": true, "resolvers": true,
+	"user-agent": true, "providers-dir": true, "json": true, "csv": true,
+}
+
+// splitOperands separates flag tokens (to hand to flag.Parse) from positional
+// operands, so the domain can be placed anywhere on the command line.
+func splitOperands(args []string, valueFlags map[string]bool) (flags, operands []string) {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			operands = append(operands, args[i+1:]...)
+			break
+		}
+		if strings.HasPrefix(a, "-") && a != "-" {
+			flags = append(flags, a)
+			name := strings.TrimLeft(a, "-")
+			if strings.Contains(name, "=") {
+				continue // --flag=value carries its own value
+			}
+			if valueFlags[name] && i+1 < len(args) {
+				flags = append(flags, args[i+1])
+				i++
+			}
+			continue
+		}
+		operands = append(operands, a)
+	}
+	return flags, operands
 }
 
 func splitCSV(s string) []string {

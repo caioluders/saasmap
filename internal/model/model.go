@@ -46,8 +46,12 @@ type Provider struct {
 
 	SuccessSignals SuccessSignals `yaml:"success_signals"`
 	EvidenceFields []string       `yaml:"evidence_fields"`
-	Notes          string         `yaml:"notes"`
-	References     []string       `yaml:"references"`
+	// LinkTemplate, when set, is the canonical copyable URL for a detection,
+	// expanded with {domain} {label} {org} {tenant} {host}. Subdomain/ct
+	// providers default to the discovered host if this is empty.
+	LinkTemplate string   `yaml:"link"`
+	Notes        string   `yaml:"notes"`
+	References   []string `yaml:"references"`
 }
 
 // Probe describes a single HTTP request. Template vars: {domain} {email} {org} {tenant}.
@@ -100,8 +104,9 @@ const (
 // Finding is the result of a single provider detection.
 type Finding struct {
 	Provider string            `json:"provider"`
-	Category string            `json:"category"`
+	Category string            `json:"category,omitempty"`
 	Status   Status            `json:"status"`
+	Link     string            `json:"link,omitempty"`
 	Evidence map[string]string `json:"evidence,omitempty"`
 	Error    string            `json:"error,omitempty"`
 }

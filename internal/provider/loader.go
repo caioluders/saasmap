@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -111,9 +112,6 @@ func Validate(p *model.Provider) error {
 	if p.Name == "" {
 		return fmt.Errorf("missing name")
 	}
-	if p.Category == "" {
-		return fmt.Errorf("missing category")
-	}
 	if !validTechniques[p.Technique] {
 		return fmt.Errorf("unknown technique %q", p.Technique)
 	}
@@ -161,6 +159,19 @@ func Validate(p *model.Provider) error {
 	}
 	if p.SuccessSignals.Match != "any" && p.SuccessSignals.Match != "all" {
 		return fmt.Errorf("success_signals.match must be any or all")
+	}
+	// Compile every regex up front so a typo in a pattern fails loudly at load
+	// time instead of being silently dropped (and never matching) at runtime.
+	patterns := append([]string{}, p.CTMatch...)
+	if p.DNS != nil {
+		patterns = append(patterns, p.DNS.Match...)
+	}
+	patterns = append(patterns, p.SuccessSignals.RedirectPatterns...)
+	patterns = append(patterns, p.SuccessSignals.BodyRegex...)
+	for _, pat := range patterns {
+		if _, err := regexp.Compile(pat); err != nil {
+			return fmt.Errorf("invalid regex %q: %w", pat, err)
+		}
 	}
 	return nil
 }

@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"sort"
-	"strings"
 	"text/tabwriter"
 
 	"github.com/caioluders/saasmap/internal/model"
@@ -52,17 +51,16 @@ func Table(w io.Writer, r model.ScanResult) {
 		r.Providers, r.DetectedCount())
 
 	tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
-	fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n",
-		paint("PROVIDER", cBold), paint("CATEGORY", cBold),
-		paint("STATUS", cBold), paint("EVIDENCE", cBold))
+	fmt.Fprintf(tw, "%s\t%s\t%s\n",
+		paint("PROVIDER", cBold), paint("STATUS", cBold), paint("LINK", cBold))
 
 	findings := append([]model.Finding(nil), r.Findings...)
 	sort.SliceStable(findings, func(i, j int) bool {
 		return statusRank(findings[i].Status) < statusRank(findings[j].Status)
 	})
 	for _, f := range findings {
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n",
-			f.Provider, f.Category, statusText(f.Status), evidenceText(f))
+		fmt.Fprintf(tw, "%s\t%s\t%s\n",
+			f.Provider, statusText(f.Status), linkText(f))
 	}
 	tw.Flush()
 	fmt.Fprintln(w)
@@ -96,26 +94,20 @@ func statusText(s model.Status) string {
 	}
 }
 
-func evidenceText(f model.Finding) string {
-	if f.Status == model.StatusError && f.Error != "" {
-		return paint(truncate(f.Error, 60), cGray)
-	}
-	if f.Status == model.StatusSkipped && f.Error != "" {
+// linkText is the single copyable value shown per row: the canonical link for a
+// detection, or a short reason for error/skipped rows.
+func linkText(f model.Finding) string {
+	switch f.Status {
+	case model.StatusError:
+		if f.Error != "" {
+			return paint(truncate(f.Error, 70), cGray)
+		}
+	case model.StatusSkipped:
 		return paint(f.Error, cGray)
+	case model.StatusDetected:
+		return f.Link
 	}
-	if len(f.Evidence) == 0 {
-		return ""
-	}
-	keys := make([]string, 0, len(f.Evidence))
-	for k := range f.Evidence {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	parts := make([]string, 0, len(keys))
-	for _, k := range keys {
-		parts = append(parts, k+"="+f.Evidence[k])
-	}
-	return truncate(strings.Join(parts, " "), 80)
+	return ""
 }
 
 func truncate(s string, n int) string {
@@ -150,22 +142,12 @@ func CSV(path string, r model.ScanResult) error {
 	defer f.Close()
 	cw := csv.NewWriter(f)
 	defer cw.Flush()
-	if err := cw.Write([]string{"domain", "provider", "category", "status", "evidence", "error"}); err != nil {
+	if err := cw.Write([]string{"domain", "provider", "status", "link", "error"}); err != nil {
 		return err
 	}
 	for _, fd := range r.Findings {
-		keys := make([]string, 0, len(fd.Evidence))
-		for k := range fd.Evidence {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		parts := make([]string, 0, len(keys))
-		for _, k := range keys {
-			parts = append(parts, k+"="+fd.Evidence[k])
-		}
 		if err := cw.Write([]string{
-			r.Domain, fd.Provider, fd.Category, string(fd.Status),
-			strings.Join(parts, " "), fd.Error,
+			r.Domain, fd.Provider, string(fd.Status), fd.Link, fd.Error,
 		}); err != nil {
 			return err
 		}

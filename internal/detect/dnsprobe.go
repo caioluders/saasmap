@@ -2,6 +2,8 @@ package detect
 
 import (
 	"context"
+	"errors"
+	"net"
 	"regexp"
 	"strings"
 
@@ -41,6 +43,7 @@ func (dnsDetector) Detect(ctx context.Context, p *model.Provider, t Target, d De
 		if len(res) == 0 {
 			f.Status = model.StatusDetected
 			f.Evidence["record"] = v
+			f.Link = link(p, baseVars(t), v)
 			return f
 		}
 		for _, re := range res {
@@ -48,6 +51,7 @@ func (dnsDetector) Detect(ctx context.Context, p *model.Provider, t Target, d De
 				f.Status = model.StatusDetected
 				f.Evidence["record"] = v
 				f.Evidence["matched"] = re.String()
+				f.Link = link(p, baseVars(t), v)
 				return f
 			}
 		}
@@ -55,9 +59,13 @@ func (dnsDetector) Detect(ctx context.Context, p *model.Provider, t Target, d De
 	return f
 }
 
+// isNoRecords reports whether the lookup failed because the name/record simply
+// doesn't exist (a clean negative) rather than because of a network/resolver
+// failure (which should surface as an error, not a silent "not detected").
 func isNoRecords(err error) bool {
-	s := strings.ToLower(err.Error())
-	return strings.Contains(s, "no such host") ||
-		strings.Contains(s, "not found") ||
-		strings.Contains(s, "no ") // "no MX records" etc.
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		return dnsErr.IsNotFound
+	}
+	return false
 }

@@ -51,6 +51,29 @@ saasmap scan acme.com --active --json out.json --csv out.csv
 saasmap providers
 ```
 
+While a scan runs, a live progress line is shown on stderr (`⠹ scanning
+acme.com [active] — 12/21 checked, 4 found`) and then cleared. Each detected
+service is reported as a single copyable link:
+
+```
+saasmap  domain=discord.com  org=-  mode=active  providers=9  detected=6
+
+PROVIDER          STATUS       LINK
+atlassian         ● detected   https://discord.atlassian.net
+github            ● detected   https://github.com/discord
+google_workspace  ● detected   https://www.google.com/a/discord.com
+salesforce        ● detected   https://discord.my.salesforce.com
+slack             ● detected   https://discord.slack.com
+zendesk           ● detected   https://discord.zendesk.com
+gitlab            ○ not found
+microsoft365      ○ not found
+zoom              ○ not found
+```
+
+The progress line only appears on a terminal, so piping or redirecting output
+stays clean. `--json`/`--csv` capture the same links (JSON additionally keeps the
+full evidence map).
+
 ### Modes
 
 | Mode                 | What runs                                                                 |
@@ -170,7 +193,8 @@ Minimal schema:
 ```yaml
 name: acme_saas            # required, unique slug
 display_name: Acme SaaS    # optional
-category: productivity     # required
+category: productivity     # optional, informational
+link: "https://{domain}"   # optional canonical link shown in output
 description: >             # optional
   What this detects and how.
 mode: passive | active     # minimum scan intensity (default passive)

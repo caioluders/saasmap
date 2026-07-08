@@ -161,6 +161,9 @@ func (ctDetector) Detect(ctx context.Context, p *model.Provider, t Target, d Dep
 				f.Status = model.StatusDetected
 				f.Evidence["ct_host"] = h
 				f.Evidence["matched"] = re.String()
+				vars := baseVars(t)
+				vars["host"] = h
+				f.Link = link(p, vars, "https://"+h)
 				return f
 			}
 		}

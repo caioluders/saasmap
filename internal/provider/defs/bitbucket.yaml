@@ -20,6 +20,7 @@ success_signals:
       extract_as: workspace
     - path: "$.name"
       extract_as: name
+link: "https://bitbucket.org/{org}"
 evidence_fields: [workspace, name]
 notes: >
   Public Bitbucket API. Guessed from the org hint/domain label; private workspaces

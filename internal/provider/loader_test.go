@@ -75,3 +75,23 @@ func TestValidateErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateRejectsBadRegex(t *testing.T) {
+	p := &model.Provider{
+		Name: "x", Technique: model.TechniqueCT,
+		CTMatch: []string{"(unbalanced"},
+	}
+	if err := Validate(p); err == nil {
+		t.Error("expected error for malformed ct_match regex")
+	}
+}
+
+func TestValidateCategoryOptional(t *testing.T) {
+	p := &model.Provider{
+		Name: "x", Technique: model.TechniqueDNS,
+		DNS: &model.DNSCheck{RecordType: "MX"},
+	}
+	if err := Validate(p); err != nil {
+		t.Errorf("category should be optional, got %v", err)
+	}
+}

@@ -33,6 +33,10 @@ func (subdomainDetector) Detect(ctx context.Context, p *model.Provider, t Target
 			for k, v := range evidence {
 				f.Evidence[k] = v
 			}
+			vars := baseVars(t)
+			vars["tenant"] = tenant
+			vars["host"] = host
+			f.Link = link(p, vars, "https://"+host)
 			return f
 		}
 	}
