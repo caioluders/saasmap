@@ -1,0 +1,23 @@
+name: auth0
+display_name: Auth0
+category: identity
+description: >
+  Detects an Auth0 tenant by probing {tenant}.auth0.com's public OpenID Connect
+  discovery document. A real tenant returns HTTP 200; a non-existent one returns 404.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.auth0.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/.well-known/openid-configuration"
+success_signals:
+  match: all
+  status_codes: [200]
+  json:
+    - path: "$.issuer"
+      extract_as: issuer
+evidence_fields: [tenant, host, issuer]
+notes: >
+  Active — reads a public OIDC metadata document; no authentication attempted.
+references:
+  - "https://auth0.com/docs/"

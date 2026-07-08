@@ -1,0 +1,28 @@
+name: bitbucket
+display_name: Bitbucket Workspace
+category: development
+description: >
+  Detects a public Bitbucket Cloud workspace matching the org/domain label via
+  Atlassian's public API. A 200 response confirms the workspace exists.
+mode: passive
+technique: http_probe
+probe:
+  method: GET
+  url: "https://api.bitbucket.org/2.0/workspaces/{org}"
+  headers:
+    Accept: application/json
+success_signals:
+  match: all
+  status_codes: [200]
+  json:
+    - path: "$.slug"
+      exists: true
+      extract_as: workspace
+    - path: "$.name"
+      extract_as: name
+evidence_fields: [workspace, name]
+notes: >
+  Public Bitbucket API. Guessed from the org hint/domain label; private workspaces
+  return 404. May be a false positive if an unrelated workspace owns that name.
+references:
+  - "https://developer.atlassian.com/cloud/bitbucket/rest/"

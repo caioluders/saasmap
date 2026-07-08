@@ -1,0 +1,25 @@
+name: servicenow
+display_name: ServiceNow
+category: itsm
+description: >
+  Detects a ServiceNow instance by probing {tenant}.service-now.com. A live
+  instance redirects to its authentication page (auth_redirect.do / navpage);
+  a non-existent instance name does not resolve.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.service-now.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/"
+success_signals:
+  match: any
+  status_codes: [200]
+  redirect_patterns:
+    - "auth_redirect\\.do"
+    - "navpage\\.do"
+    - "\\.service-now\\.com"
+evidence_fields: [tenant, host, location]
+notes: >
+  Active — unauthenticated GET of the instance root; inspects the auth redirect only.
+references:
+  - "https://docs.servicenow.com/"

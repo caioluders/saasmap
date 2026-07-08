@@ -1,0 +1,28 @@
+name: gitlab
+display_name: GitLab Group
+category: development
+description: >
+  Detects a public GitLab.com group matching the org/domain label via GitLab's
+  public REST API. A 200 response confirms the group exists.
+mode: passive
+technique: http_probe
+probe:
+  method: GET
+  url: "https://gitlab.com/api/v4/groups/{org}?with_projects=false"
+  headers:
+    Accept: application/json
+success_signals:
+  match: all
+  status_codes: [200]
+  json:
+    - path: "$.path"
+      exists: true
+      extract_as: group
+    - path: "$.web_url"
+      extract_as: url
+evidence_fields: [group, url]
+notes: >
+  Public GitLab API. Guessed from the org hint/domain label; may be a false
+  positive if an unrelated group owns that name. Private groups return 404.
+references:
+  - "https://docs.gitlab.com/ee/api/groups.html"

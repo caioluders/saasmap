@@ -1,0 +1,25 @@
+name: okta_tenant
+display_name: Okta (tenant)
+category: identity
+description: >
+  Detects an Okta org by probing {tenant}.okta.com's public OpenID Connect
+  discovery document. A real Okta tenant returns HTTP 200; a non-existent one
+  returns 403. Complements the passive `okta` (CT-log) provider with an active
+  tenant-name check. (*.okta.com is wildcard DNS, so confirm over HTTP.)
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.okta.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/.well-known/openid-configuration"
+success_signals:
+  match: all
+  status_codes: [200]
+  json:
+    - path: "$.issuer"
+      extract_as: issuer
+evidence_fields: [tenant, host, issuer]
+notes: >
+  Active — reads a public OIDC metadata document; no authentication attempted.
+references:
+  - "https://developer.okta.com/docs/reference/api/oidc/"

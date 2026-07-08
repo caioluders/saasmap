@@ -1,0 +1,20 @@
+name: statuspage
+display_name: Atlassian Statuspage
+category: status
+description: >
+  Detects an Atlassian Statuspage by probing {tenant}.statuspage.io. A live page
+  returns HTTP 200; an unclaimed subdomain redirects (302) to www.statuspage.io.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.statuspage.io"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/"
+success_signals:
+  match: all
+  status_codes: [200]
+evidence_fields: [tenant, host]
+notes: >
+  Active — unauthenticated GET of the public status page root.
+references:
+  - "https://support.atlassian.com/statuspage/"
