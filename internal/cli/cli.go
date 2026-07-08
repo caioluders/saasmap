@@ -51,6 +51,7 @@ Scan flags:
   --providers-dir DIR   load extra provider YAMLs from DIR (override embedded)
   --json PATH           write JSON results to PATH
   --csv PATH            write CSV results to PATH
+  --silent              print only the found URLs, one per line (no table/spinner)
   -v, --verbose         also print CT-discovered hostnames
 
 Exit codes: 0 detected, 1 nothing found, 2 usage error, 3 fatal.
@@ -96,6 +97,7 @@ func runScan(args []string) int {
 		csvPath      = fs.String("csv", "", "")
 		verbose      = fs.Bool("verbose", false, "")
 		verboseV     = fs.Bool("v", false, "")
+		silent       = fs.Bool("silent", false, "")
 	)
 	// The domain is the sole positional and may appear before, after, or between
 	// flags. Go's flag package stops at the first operand, so separate operands
@@ -156,37 +158,63 @@ func runScan(args []string) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	sp := newSpinner(fmt.Sprintf("%s [%s]", domain, mode))
-	opts.Progress = func(done, total int, f model.Finding) {
-		sp.Update(done, total, f.Status == model.StatusDetected)
+	// --silent suppresses the spinner and every message; only the found URLs
+	// are printed (one per line) so output can be piped into other tools.
+	if !*silent {
+		sp := newSpinner(fmt.Sprintf("%s [%s]", domain, mode))
+		opts.Progress = func(done, total int, f model.Finding) {
+			sp.Update(done, total, f.Status == model.StatusDetected)
+		}
+		sp.Start()
+		result := eng.Scan(ctx, opts)
+		sp.Stop()
+		output.Table(os.Stdout, result)
+		if *verbose || *verboseV {
+			printCTHosts(result)
+		}
+		if err := writeFiles(result, *jsonPath, *csvPath, false); err != nil {
+			return ExitFatal
+		}
+		if result.DetectedCount() > 0 {
+			return ExitDetected
+		}
+		return ExitNoFindings
 	}
-	sp.Start()
-	result := eng.Scan(ctx, opts)
-	sp.Stop()
 
-	output.Table(os.Stdout, result)
-	if *verbose || *verboseV {
-		printCTHosts(result)
-	}
-	if *jsonPath != "" {
-		if err := output.JSON(*jsonPath, result); err != nil {
-			fmt.Fprintf(os.Stderr, "writing json: %v\n", err)
-			return ExitFatal
-		}
-		fmt.Fprintf(os.Stderr, "wrote %s\n", *jsonPath)
-	}
-	if *csvPath != "" {
-		if err := output.CSV(*csvPath, result); err != nil {
-			fmt.Fprintf(os.Stderr, "writing csv: %v\n", err)
-			return ExitFatal
-		}
-		fmt.Fprintf(os.Stderr, "wrote %s\n", *csvPath)
+	result := eng.Scan(ctx, opts)
+	output.Links(os.Stdout, result)
+	if err := writeFiles(result, *jsonPath, *csvPath, true); err != nil {
+		return ExitFatal
 	}
 
 	if result.DetectedCount() > 0 {
 		return ExitDetected
 	}
 	return ExitNoFindings
+}
+
+// writeFiles emits the optional JSON/CSV outputs. When quiet, it does not print
+// the "wrote <path>" confirmations to stderr.
+func writeFiles(result model.ScanResult, jsonPath, csvPath string, quiet bool) error {
+	if jsonPath != "" {
+		if err := output.JSON(jsonPath, result); err != nil {
+			fmt.Fprintf(os.Stderr, "writing json: %v\n", err)
+			return err
+		}
+		if !quiet {
+			fmt.Fprintf(os.Stderr, "wrote %s\n", jsonPath)
+		}
+	}
+	if csvPath != "" {
+		if err := output.CSV(csvPath, result); err != nil {
+			fmt.Fprintf(os.Stderr, "writing csv: %v\n", err)
+			return err
+		}
+		if !quiet {
+			fmt.Fprintf(os.Stderr, "wrote %s\n", csvPath)
+		}
+	}
+	return nil
 }
 
 func runProviders(args []string) int {

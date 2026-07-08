@@ -43,6 +43,16 @@ func paint(s, color string) string {
 	return color + s + cReset
 }
 
+// Links writes only the discovered URLs, one per line — nothing else. Used by
+// --silent so the output can be piped straight into other tools.
+func Links(w io.Writer, r model.ScanResult) {
+	for _, f := range r.Findings {
+		if f.Status == model.StatusDetected && f.Link != "" {
+			fmt.Fprintln(w, f.Link)
+		}
+	}
+}
+
 // Table writes a human-readable table to w.
 func Table(w io.Writer, r model.ScanResult) {
 	fmt.Fprintf(w, "\n%s  domain=%s  org=%s  mode=%s  providers=%d  detected=%d\n\n",

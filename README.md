@@ -49,6 +49,9 @@ saasmap scan acme.com --active --json out.json --csv out.csv
 
 # list everything the binary knows how to detect
 saasmap providers
+
+# silent: print only the found URLs, one per line (pipe-friendly)
+saasmap scan acme.com --active --silent
 ```
 
 While a scan runs, a live progress line is shown on stderr (`⠹ scanning
@@ -97,6 +100,7 @@ The mode used is always printed in the output header.
 | `--user-agent S` | `saasmap/0.1 …` | Custom User-Agent. |
 | `--providers-dir DIR` | – | Load extra/override provider YAMLs from a directory at runtime. |
 | `--json PATH` / `--csv PATH` | – | Also write results to a file. |
+| `--silent` | off | Print only the found URLs, one per line (no table, header, spinner, or messages) — pipe-friendly. |
 | `-v` | off | Also print CT-discovered hostnames. |
 
 ### Exit codes
