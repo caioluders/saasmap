@@ -1,0 +1,24 @@
+name: freshservice
+display_name: Freshservice
+category: itsm
+description: >
+  Detects a Freshservice ITSM instance by probing {tenant}.freshservice.com. A live
+  instance redirects (302) to its /support/home portal; an unclaimed subdomain
+  returns 404.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.freshservice.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/"
+success_signals:
+  match: all
+  status_codes: [301, 302]
+  redirect_patterns:
+    - "/support/home"
+    - "\\.freshservice\\.com/support"
+evidence_fields: [tenant, host, location]
+notes: >
+  Active — unauthenticated GET of the portal root; inspects the redirect only.
+references:
+  - "https://support.freshservice.com/"

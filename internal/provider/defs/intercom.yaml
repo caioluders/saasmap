@@ -1,0 +1,25 @@
+name: intercom
+display_name: Intercom (Help Center)
+category: support
+description: >
+  Detects an Intercom-hosted help center at intercom.help/{org}. A live center
+  redirects (302) to the workspace's help URL; an unknown slug returns 404.
+mode: active
+technique: http_probe
+probe:
+  method: GET
+  url: "https://intercom.help/{org}"
+success_signals:
+  match: all
+  status_codes: [301, 302]
+  redirect_patterns:
+    - "intercom\\.com/help"
+    - "\\.intercom\\.help"
+    - "/help/"
+evidence_fields: [url, location]
+notes: >
+  Active — unauthenticated GET of a public help-center slug; inspects the redirect
+  only. Guessed from the org/domain label. Many workspaces use a custom domain
+  instead, so a miss is not conclusive.
+references:
+  - "https://www.intercom.com/help"

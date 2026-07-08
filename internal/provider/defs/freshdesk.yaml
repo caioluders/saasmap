@@ -1,0 +1,23 @@
+name: freshdesk
+display_name: Freshdesk
+category: support
+description: >
+  Detects a Freshdesk help desk by probing {tenant}.freshdesk.com. A live desk
+  redirects (302) to its /support/home portal; an unclaimed subdomain returns 404.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.freshdesk.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/"
+success_signals:
+  match: all
+  status_codes: [301, 302]
+  redirect_patterns:
+    - "/support/home"
+    - "\\.freshdesk\\.com/support"
+evidence_fields: [tenant, host, location]
+notes: >
+  Active — unauthenticated GET of the help-desk root; inspects the redirect only.
+references:
+  - "https://support.freshdesk.com/"

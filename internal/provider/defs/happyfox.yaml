@@ -1,0 +1,21 @@
+name: happyfox
+display_name: HappyFox
+category: support
+description: >
+  Detects a HappyFox help desk by probing {tenant}.happyfox.com. A live desk
+  responds with HTTP 200; an unclaimed subdomain returns 404.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.happyfox.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/"
+success_signals:
+  match: all
+  status_codes: [200]
+evidence_fields: [tenant, host]
+notes: >
+  Active — unauthenticated GET of the help-desk root. May false-positive if an
+  unrelated tenant owns that name.
+references:
+  - "https://support.happyfox.com/"

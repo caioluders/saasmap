@@ -1,0 +1,23 @@
+name: kayako
+display_name: Kayako
+category: support
+description: >
+  Detects a Kayako help desk by probing {tenant}.kayako.com. A live desk redirects
+  (301/302) to its help-center URL on kayako.com; an unclaimed subdomain returns a
+  non-redirect error.
+mode: active
+technique: subdomain
+subdomain_template: "{tenant}.kayako.com"
+tenant_sources: [domain_label, org_name, wordlist]
+resolve: http
+probe_path: "/"
+success_signals:
+  match: all
+  status_codes: [301, 302]
+  redirect_patterns:
+    - "kayako\\.com"
+evidence_fields: [tenant, host, location]
+notes: >
+  Active — unauthenticated GET of the help-desk root; inspects the redirect only.
+references:
+  - "https://help.kayako.com/"
